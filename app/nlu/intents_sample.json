@@ -1,0 +1,9 @@
+{
+  "intents": [
+    {"tag": "PlaceOrder", "patterns": ["I want to order pizza", "Place an order for two burgers", "Order food", "I'd like to buy a samosa"], "responses": ["Sure, what would you like?"]},
+    {"tag": "TrackOrder", "patterns": ["Where is my order", "Track my order 12345", "Order status"], "responses": ["Share your order id or phone number."]},
+    {"tag": "CancelOrder", "patterns": ["Cancel my order", "I want to cancel order 54321"], "responses": ["Okay, confirm order id to cancel."]},
+    {"tag": "ModifyOrder", "patterns": ["Change my order", "Add extra cheese to my pizza"], "responses": ["What change would you like?"]},
+    {"tag": "Complaint", "patterns": ["I want to complain", "My order is wrong", "Food was cold"], "responses": ["Sorry to hear that. Please describe the issue."]}
+  ]
+}
