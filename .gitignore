@@ -16,4 +16,6 @@ venv/
 # Logs
 *.log
 
+*.joblib
+*.pkl
 version1/

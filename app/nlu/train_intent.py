@@ -1,36 +1,59 @@
+# app/nlu/train_intent.py
 import json
-from pathlib import Path
+import os
+import joblib
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.linear_model import LogisticRegression
-from sklearn.pipeline import make_pipeline
-from sklearn.model_selection import train_test_split
-from joblib import dump
-import numpy as np
+from sklearn.naive_bayes import MultinomialNB
 
-BASE = Path(__file__).resolve().parents[1]
-INTENTS_FILE = BASE / "nlu" / "intents_sample.json"
-MODEL_OUT = BASE / "models" / "intent_model.joblib"
-VECT_OUT = BASE / "models" / "vectorizer.joblib"
-MODEL_OUT.parent.mkdir(parents=True, exist_ok=True)
+# -----------------------------
+# Paths
+# -----------------------------
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))  # E:/food delivery assistant ai agent/app/nlu
+DATA_PATH = os.path.join(BASE_DIR, "intents_sample.json")  # make sure this exists
+MODEL_DIR = os.path.join(BASE_DIR, "../models")  # E:/food delivery assistant ai agent/app/models
+os.makedirs(MODEL_DIR, exist_ok=True)  # create folder if it doesn't exist
 
-data = json.loads(open(INTENTS_FILE).read())
+# -----------------------------
+# Load JSON
+# -----------------------------
+with open(DATA_PATH, "r", encoding="utf-8") as f:
+    data = json.load(f)
+
+# -----------------------------
+# Flatten patterns into X, y
+# -----------------------------
 X, y = [], []
-for it in data["intents"]:
-    for p in it["patterns"]:
-        X.append(p)
-        y.append(it["tag"])
+for intent in data["intents"]:
+    tag = intent["tag"]
+    for pattern in intent["patterns"]:
+        if isinstance(pattern, str) and pattern.strip():
+            X.append(pattern.strip())
+            y.append(tag)
 
-# quick shuffle-split (small dataset)
-X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42)
+print("Number of samples:", len(X))
+print("Sample data:", X[:5])
 
-vec = TfidfVectorizer(ngram_range=(3,5), max_features=5000)
-clf = LogisticRegression(max_iter=1000)
+# -----------------------------
+# Vectorize
+# -----------------------------
+vectorizer = TfidfVectorizer()
+X_vec = vectorizer.fit_transform(X)
 
-pipeline = make_pipeline(vec, clf)
-pipeline.fit(X_train, y_train)
+# -----------------------------
+# Train models
+# -----------------------------
+logreg = LogisticRegression(max_iter=500)
+logreg.fit(X_vec, y)
 
-acc = pipeline.score(X_test, y_test)
-print(f"Validation accuracy: {acc:.3f}")
+nb = MultinomialNB()
+nb.fit(X_vec, y)
 
-dump(pipeline, MODEL_OUT)
-print(f"Saved model -> {MODEL_OUT}")
+# -----------------------------
+# Save models
+# -----------------------------
+joblib.dump(vectorizer, os.path.join(MODEL_DIR, "vectorizer.pkl"))
+joblib.dump(logreg, os.path.join(MODEL_DIR, "logreg.pkl"))
+joblib.dump(nb, os.path.join(MODEL_DIR, "naive_bayes.pkl"))
+
+print("✅ Models trained and saved at:", MODEL_DIR)
